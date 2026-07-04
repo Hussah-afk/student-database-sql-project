@@ -1,0 +1,104 @@
+-- =========================
+-- BASIC QUERIES
+-- =========================
+[queries 1-3]
+
+-- 1. List all students
+SELECT * FROM students;
+
+-- 2. List students who enrolled in 2024
+SELECT first_name, last_name, enrollment_date
+FROM students
+WHERE enrollment_date >= '2024-01-01'
+ORDER BY enrollment_date;
+
+-- 3. List all courses worth 4 credits
+SELECT * FROM courses WHERE credits = 4;
+
+-- =========================
+-- JOIN QUERIES
+-- =========================
+[queries 4-5]
+-- 4. Show each student with the courses they're enrolled in
+SELECT s.first_name, s.last_name, c.course_name
+FROM students s
+JOIN enrollments e ON s.student_id = e.student_id
+JOIN courses c ON e.course_id = c.course_id
+ORDER BY s.last_name;
+
+-- 5. Show each student with their grades and course names
+SELECT s.first_name, s.last_name, c.course_name, g.grade
+FROM students s
+JOIN enrollments e ON s.student_id = e.student_id
+JOIN courses c ON e.course_id = c.course_id
+JOIN grades g ON e.enrollment_id = g.enrollment_id
+ORDER BY g.grade DESC;
+
+-- =========================
+-- AGGREGATE FUNCTIONS
+-- =========================
+[queries 6-9]
+
+-- 6. Average grade per course
+SELECT c.course_name, ROUND(AVG(g.grade), 2) AS avg_grade
+FROM courses c
+JOIN enrollments e ON c.course_id = e.course_id
+JOIN grades g ON e.enrollment_id = g.enrollment_id
+GROUP BY c.course_name
+ORDER BY avg_grade DESC;
+
+-- 7. Number of students enrolled per course
+SELECT c.course_name, COUNT(e.student_id) AS num_students
+FROM courses c
+JOIN enrollments e ON c.course_id = e.course_id
+GROUP BY c.course_name
+ORDER BY num_students DESC;
+
+-- 8. Courses with an average grade above 85 (HAVING filters after aggregation)
+SELECT c.course_name, ROUND(AVG(g.grade), 2) AS avg_grade
+FROM courses c
+JOIN enrollments e ON c.course_id = e.course_id
+JOIN grades g ON e.enrollment_id = g.enrollment_id
+GROUP BY c.course_name
+HAVING AVG(g.grade) > 85;
+
+-- 9. Each student's overall average grade (their "GPA equivalent")
+SELECT s.first_name, s.last_name, ROUND(AVG(g.grade), 2) AS avg_grade
+FROM students s
+JOIN enrollments e ON s.student_id = e.student_id
+JOIN grades g ON e.enrollment_id = g.enrollment_id
+GROUP BY s.student_id
+ORDER BY avg_grade DESC;
+
+-- =========================
+-- CASE STATEMENTS
+-- =========================
+[query 10]
+
+-- 10. Classify grades into letter grades
+SELECT s.first_name, s.last_name, c.course_name, g.grade,
+    CASE
+        WHEN g.grade >= 90 THEN 'A'
+        WHEN g.grade >= 80 THEN 'B'
+        WHEN g.grade >= 70 THEN 'C'
+        ELSE 'F'
+    END AS letter_grade
+FROM students s
+JOIN enrollments e ON s.student_id = e.student_id
+JOIN courses c ON e.course_id = c.course_id
+JOIN grades g ON e.enrollment_id = g.enrollment_id
+ORDER BY g.grade DESC;
+
+-- =========================
+-- WINDOW FUNCTIONS
+-- =========================
+[query 11]
+
+-- 11. Rank students within each course by grade
+SELECT c.course_name, s.first_name, s.last_name, g.grade,
+    RANK() OVER (PARTITION BY c.course_name ORDER BY g.grade DESC) AS rank_in_course
+FROM students s
+JOIN enrollments e ON s.student_id = e.student_id
+JOIN courses c ON e.course_id = c.course_id
+JOIN grades g ON e.enrollment_id = g.enrollment_id
+ORDER BY c.course_name, rank_in_course;
